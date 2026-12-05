@@ -156,27 +156,6 @@ export async function GET(req: Request, { params }: Context) {
       learner: { id: learnerId },
       klass: { id: classId },
     } = learner;
-    if (action === "previous-media") {
-      const evidence = await prisma.evidence.findFirst({ where: { id: url.searchParams.get("id") ?? "", learnerId, type: "PHOTO", moduleId: { in: learner.klass.modules.map(m => m.moduleId) } }, select: { url: true } });
-      const match = evidence?.url?.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\r\n]+)$/);
-      if (!match) return reply({ error: "Photo preview unavailable." }, 404);
-      return new Response(new Uint8Array(Buffer.from(match[2], "base64")), { headers: { ...privateHeaders, "Content-Type": match[1] } });
-    }
-    if (action === "previous") {
-      const assigned = learner.klass.modules.map((m) => m.moduleId);
-      const photos = await prisma.evidence.findMany({
-        where: { learnerId, type: "PHOTO", moduleId: { in: assigned } },
-        select: { id: true, caption: true, moduleId: true },
-        orderBy: { createdAt: "desc" },
-      });
-      return reply({
-        photos: photos.map((p) => ({
-          ...p,
-          title: learner.klass.modules.find((m) => m.moduleId === p.moduleId)
-            ?.module.title,
-        })),
-      });
-    }
     if (action !== "state") return reply({ error: "Not found." }, 404);
     const entry = await readEntry(learnerId, classId);
     return reply({
@@ -257,27 +236,8 @@ export async function POST(req: Request, { params }: Context) {
       await prisma.lastDayAsset.deleteMany({ where: { id, learnerId, classId } });
       return reply({ ok: true });
     }
-    if (action === "upload" || action === "import") {
-      let data = String(body.data ?? "");
-      if (action === "import") {
-        const evidence = await prisma.evidence.findFirst({
-          where: {
-            id: String(body.evidenceId),
-            learnerId,
-            type: "PHOTO",
-            moduleId: { in: ctx.klass.modules.map((m) => m.moduleId) },
-          },
-        });
-        if (!evidence?.url?.startsWith("data:image/"))
-          return reply(
-            {
-              error:
-                "This earlier photo cannot be imported. Please upload a copy.",
-            },
-            400,
-          );
-        data = evidence.url;
-      }
+    if (action === "upload") {
+      const data = String(body.data ?? "");
       const match = data.match(
         /^data:(image\/(?:jpeg|png|webp)|audio\/(?:webm|mp4|ogg|mpeg))(?:;codecs=[^;,]+)?;base64,([A-Za-z0-9+/=\r\n]+)$/,
       );

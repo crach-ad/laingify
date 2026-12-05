@@ -4,7 +4,7 @@ The module uses the existing Next.js 16 / React / Prisma / Supabase stack. No fr
 
 ## Student experience
 
-1. Portfolio with unlimited project cards, optional contacts, skill tags, compressed photos, imports from earlier evidence, one-minute voice notes, per-project reflection, and overall reflection.
+1. Portfolio with unlimited project cards, optional contacts, skill tags, compressed photo uploads/camera capture, one-minute voice notes, per-project reflection, and overall reflection.
 2. Six-section program survey, with optional answers and explicit skip options. Submitting locks it server-side. Both submissions are required for the existing Program Finisher badge.
 
 Drafts save locally as they change and sync every 1.8 seconds. Reconnection retries pending drafts. Revision checks prevent another tab from overwriting a newer save. Conflicting recovered drafts require an explicit choice. Uploaded media is stored separately, so each draft request contains references rather than image payloads. Uploads retry three times; after a persistent failure the student can reselect the file. Pending uploads themselves do not survive closing the tab.
@@ -73,3 +73,5 @@ The feature was reapplied to current production source `42ad27a` before release.
 ## Access simplification
 
 At the program owner’s request, the separate wrap-up-code gate, code display, unlock endpoint and code provisioning were removed. Existing `LastDayAccess` and `LastDaySession` tables remain unused to avoid a destructive migration; no migration is needed for this change. Portfolio ownership, classroom access, director-only survey answers, and submission locks remain enforced.
+
+Earlier-module photo selection and its list/preview/import endpoints were removed at the program owner’s request. Existing portfolio media is retained.

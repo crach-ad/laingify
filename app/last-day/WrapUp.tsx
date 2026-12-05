@@ -110,10 +110,6 @@ export default function WrapUp({ demo = false }: { demo?: boolean }) {
     [busy, setBusy] = useState(false),
     [uploading, setUploading] = useState(false),
     [conflict, setConflict] = useState<Draft | null>(null),
-    [previous, setPrevious] = useState<
-      { id: string; title: string; caption: string | null }[]
-    >([]),
-    [picker, setPicker] = useState<string | null>(null),
     [recording, setRecording] = useState<string | null>(null),
     [surveySection, setSurveySection] = useState(0);
   const [removeId, setRemoveId] = useState<string | null>(null),
@@ -631,17 +627,6 @@ export default function WrapUp({ demo = false }: { demo?: boolean }) {
               </div>
               <div className={s.nav}>
                 <button
-                  disabled={demo || uploading}
-                  onClick={() => {
-                    setPicker(p.id);
-                    api("previous")
-                      .then((r) => setPrevious(r.photos))
-                      .catch((e) => setError(e.message));
-                  }}
-                >
-                  Choose from earlier modules
-                </button>
-                <button
                   disabled={
                     demo || uploading || (!!recording && recording !== p.id)
                   }
@@ -654,39 +639,6 @@ export default function WrapUp({ demo = false }: { demo?: boolean }) {
               </div>
               {uploading && (
                 <p role="status">Uploading… keep this page open.</p>
-              )}
-              {picker === p.id && (
-                <div className={s.notice}>
-                  <h3>Earlier photos</h3>
-                  {!previous.length && <p>No earlier photos found.</p>}
-                  {previous.map((photo) => (
-                    <button
-                      key={photo.id}
-                      disabled={uploading}
-                      onClick={async () => {
-                        setUploading(true);
-                        try {
-                          const media = await api("import", {
-                            evidenceId: photo.id,
-                          });
-                          const latest =
-                            current.current!.portfolio.projects.find(
-                              (v) => v.id === p.id,
-                            )!;
-                          project(p.id, { media: [...latest.media, media] });
-                          setPicker(null);
-                        } catch (e) {
-                          setError((e as Error).message);
-                        } finally {
-                          setUploading(false);
-                        }
-                      }}
-                    >
-                      <img src={`/api/last-day/previous-media?id=${photo.id}`} alt={photo.caption || "Earlier project photo"} width={160} height={100} />{photo.title} · {photo.caption || "Photo"}
-                    </button>
-                  ))}
-                  <button onClick={() => setPicker(null)}>Close picker</button>
-                </div>
               )}
               <div className={s.photos}>
                 {p.media.map((m) => (
