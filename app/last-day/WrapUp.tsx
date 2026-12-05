@@ -52,11 +52,13 @@ async function api(action: string, body?: unknown) {
   return result;
 }
 function Field({
+  id,
   label,
   value,
   onChange,
   area = false,
 }: {
+  id?: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -67,12 +69,14 @@ function Field({
       {label}
       {area ? (
         <textarea
+          id={id}
           maxLength={10000}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
       ) : (
         <input
+          id={id}
           maxLength={2000}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -513,6 +517,7 @@ export default function WrapUp({ demo = false }: { demo?: boolean }) {
               )}
               <div className={s.grid}>
                 <Field
+                  id={`project-title-${p.id}`}
                   label="Project title (required)"
                   value={p.title}
                   onChange={(title) => project(p.id, { title })}
@@ -762,9 +767,10 @@ export default function WrapUp({ demo = false }: { demo?: boolean }) {
             </article>
           ))}
           <button
+            id="add-portfolio-project"
             onClick={() => edit({ portfolio: addProject(state.portfolio) })}
           >
-            ＋ Add another project
+            {state.portfolio.projects.length ? "＋ Add another project" : "＋ Add your first project"}
           </button>
           <section className={s.card}>
             <h2>My bigger picture</h2>
@@ -795,13 +801,15 @@ export default function WrapUp({ demo = false }: { demo?: boolean }) {
               className={s.primary}
               disabled={busy || uploading || !!recording || !!conflict}
               onClick={async () => {
-                if (
-                  !state.portfolio.projects.length ||
-                  state.portfolio.projects.some((p) => !p.title.trim())
-                ) {
-                  setError(
-                    "Add at least one project and give each project a title.",
-                  );
+                if (!state.portfolio.projects.length) {
+                  setError("Add your first project before continuing to the survey.");
+                  document.getElementById("add-portfolio-project")?.focus();
+                  return;
+                }
+                const missingTitle = state.portfolio.projects.findIndex((p) => !p.title.trim());
+                if (missingTitle !== -1) {
+                  setError(`Project ${missingTitle + 1} needs a title. Enter its title, then save and continue.`);
+                  document.getElementById(`project-title-${state.portfolio.projects[missingTitle].id}`)?.focus();
                   return;
                 }
                 if (await save("portfolio-submit")) setView("survey");
