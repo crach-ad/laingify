@@ -576,11 +576,6 @@ export default function WrapUp({ demo = false }: { demo?: boolean }) {
                 onChange={(otherSkills) => project(p.id, { otherSkills })}
               />
               <div className={s.grid}>
-                <Field
-                  label="Date or session"
-                  value={p.session}
-                  onChange={(session) => project(p.id, { session })}
-                />
                 <label className={s.field}>
                   Status
                   <select

@@ -29,8 +29,7 @@ export default function PortfolioPreview({
         <article key={p.id} className={s.card}>
           <h2>{p.title || "Untitled project"}</h2>
           <p className={s.muted}>
-            {p.type === "Other" ? p.otherType : p.type} · {p.status}{" "}
-            {p.session && `· ${p.session}`}
+            {p.type === "Other" ? p.otherType : p.type} · {p.status}
           </p>
           <p>{p.description}</p>
           <h3>What I built or did</h3>
