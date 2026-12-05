@@ -111,6 +111,11 @@ export async function evaluateModule(learnerId: string, moduleId: string) {
 
 // Assemble the project artifact + award the badge, idempotently.
 export async function assembleProjectIfComplete(learnerId: string, moduleId: string) {
+  const definition = await prisma.module.findUnique({ where: { id: moduleId }, select: { board: true } });
+  if (definition?.board === "last-day") {
+    const entry = await prisma.lastDayEntry.findFirst({ where: { learnerId, portfolioSubmittedAt: { not: null }, surveySubmittedAt: { not: null }, classId: { in: (await prisma.classModule.findMany({ where: { moduleId }, select: { classId: true } })).map(c => c.classId) } } });
+    if (!entry) return { complete: false as const };
+  }
   const { criteria, complete } = await evaluateModule(learnerId, moduleId);
   if (!complete) return { complete: false as const };
 

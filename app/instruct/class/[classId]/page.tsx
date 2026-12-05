@@ -74,6 +74,7 @@ export default async function ClassPage({
           </div>
         </div>
         <div className="mt-5 flex flex-wrap gap-3">
+          {klass.orgName === "IgniteHer" && <Link href={`/instruct/last-day?classId=${klass.id}`} className="btn-ghost px-4 py-3">Last Day Wrap Up →</Link>}
           <span className="card px-4 py-3">
             <span className="display text-2xl font-semibold" style={{ color: "var(--info)" }}>{klass.activeLearners}</span>
             <span className="mono-label ml-2">active</span>

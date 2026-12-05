@@ -466,3 +466,51 @@ model ReflectionRewriteRequest {
 
   @@index([learnerId, moduleId, fulfilledAt])
 }
+
+// Private wrap-up data is deliberately separate from public portfolio evidence.
+model LastDayEntry {
+  id String @id @default(cuid())
+  learnerId String
+  classId String
+  portfolioJson String @default("{}")
+  surveyJson String @default("{}")
+  revision Int @default(0)
+  portfolioSubmittedAt DateTime?
+  surveySubmittedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([learnerId, classId])
+}
+
+model LastDayAsset {
+  id String @id @default(cuid())
+  learnerId String
+  classId String
+  mime String
+  bytes Bytes
+  createdAt DateTime @default(now())
+  @@index([learnerId, classId])
+}
+
+model LastDaySession {
+  tokenHash String @id
+  subjectId String
+  role String
+  classId String?
+  expiresAt DateTime
+}
+
+model LastDayConfig {
+  classId String @id
+  staffJson String
+}
+
+// Separate wrap-up PINs protect portfolios even in open name-only classrooms.
+model LastDayAccess {
+  learnerId String
+  classId String
+  pin String
+  failedAttempts Int @default(0)
+  lockedUntil DateTime?
+  @@id([learnerId, classId])
+}

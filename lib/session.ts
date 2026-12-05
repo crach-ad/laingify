@@ -7,6 +7,7 @@
 // student sessions and can save progress, just like NFC and registration.
 
 import { cookies } from "next/headers";
+import { issueWrapSession, clearWrapSession } from "@/lib/last-day/auth";
 import { signToken, verifyToken } from "@/lib/signed-token";
 
 const COOKIE = "ll_session";
@@ -37,11 +38,14 @@ export async function getSession(): Promise<Session | null> {
 }
 
 export async function setSession(session: Session) {
+  // The private wrap-up has an additional per-student access code.
+  await clearWrapSession("learner");
   const jar = await cookies();
   jar.set(COOKIE, signToken("learner", session), COOKIE_OPTIONS);
 }
 
 export async function clearSession() {
+  await clearWrapSession("learner");
   const jar = await cookies();
   jar.delete(COOKIE);
 }
@@ -56,11 +60,13 @@ export async function getInstructorSession(): Promise<InstructorSession | null> 
 }
 
 export async function setInstructorSession(session: InstructorSession) {
+  await issueWrapSession(session.instructorId, "staff").catch(() => {});
   const jar = await cookies();
   jar.set(INSTRUCTOR_COOKIE, signToken("instructor", session), COOKIE_OPTIONS);
 }
 
 export async function clearInstructorSession() {
+  await clearWrapSession("staff");
   const jar = await cookies();
   jar.delete(INSTRUCTOR_COOKIE);
 }
