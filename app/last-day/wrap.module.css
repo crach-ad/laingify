@@ -295,7 +295,7 @@
   .wrap button {
     display: none;
   }
-  :global(body) {
+  :global(body):has(.wrap) {
     background: white !important;
     color: #21151b !important;
   }

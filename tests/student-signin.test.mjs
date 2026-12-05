@@ -45,7 +45,7 @@ test('rosters are available for selection in open and roster-only classes',async
  }
 });
 test('PIN-free sessions can save progress; absent and unknown sessions cannot',()=>{
- const {verifiedSignIn}=load('lib/session.ts',{'next/headers':{},'@/lib/signed-token':{}});
+ const {verifiedSignIn}=load('lib/session.ts',{'next/headers':{},'@/lib/signed-token':{},'@/lib/last-day/auth':{}});
  for(const via of ['roster','name','register','pin','nfc'])assert(verifiedSignIn({learnerId:'pupil',classId:'class',via}));
  assert.equal(verifiedSignIn(null),false);assert.equal(verifiedSignIn({via:'forged'}),false);assert.equal(verifiedSignIn({}),false);
 });

@@ -23,3 +23,13 @@ test('learner private access requires current roster membership and assigned wra
  assert.ok(await fixture({role:'learner'}).learnerContext());
  assert.equal(await fixture({role:'learner',rostered:false}).learnerContext(),null);
 });
+
+test('unlock strips signed-session metadata before Prisma compound identity lookups', async () => {
+ const code=ts.transpileModule(readFileSync(new URL('../app/api/last-day/[action]/route.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const identity={learnerId:'learner',classId:'class'};let issued=false;
+ const prisma={rosterEntry:{findUnique:async({where})=>{assert.deepEqual(where.classId_learnerId,identity);return {class:{org:{name:'IgniteHer'}}};}},$queryRaw:async()=>[],lastDayAccess:{findUnique:async({where})=>{assert.deepEqual(where.learnerId_classId,identity);return {pin:'123456',failedAttempts:0,lockedUntil:null};},update:async({where})=>{assert.deepEqual(where.learnerId_classId,identity);}}};prisma.$transaction=fn=>fn(prisma);
+ const deps={'node:crypto':crypto,'@/lib/db':{prisma},'@/lib/session':{getSession:async()=>({...identity,via:'roster'})},'@/lib/last-day/auth':{issueWrapSession:async()=>{issued=true;}},'@/lib/last-day/server':{reply:(body,status=200)=>Response.json(body,{status})},'@/lib/last-day/model':model,'@/lib/completion':{}};
+ const api={};new Function('require','exports',code)(name=>deps[name],api);
+ const response=await api.POST(new Request('https://example.test/api/last-day/unlock',{method:'POST',headers:{origin:'https://example.test'},body:JSON.stringify({pin:'123456'})}),{params:Promise.resolve({action:'unlock'})});
+ assert.equal(response.status,200);assert.equal(issued,true);
+});
