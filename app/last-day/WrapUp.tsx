@@ -116,7 +116,6 @@ export default function WrapUp({ demo = false }: { demo?: boolean }) {
     [picker, setPicker] = useState<string | null>(null),
     [recording, setRecording] = useState<string | null>(null),
     [surveySection, setSurveySection] = useState(0);
-  const [pin, setPin] = useState("");
   const [removeId, setRemoveId] = useState<string | null>(null),
     [confirmSubmit, setConfirmSubmit] = useState(false);
   const current = useRef<State | null>(null),
@@ -368,32 +367,8 @@ export default function WrapUp({ demo = false }: { demo?: boolean }) {
         <p role="status">{error || status}</p>
         {error && (
           <>
-            <p className={s.notice}>
-              To keep your portfolio private, enter the wrap-up code your
-              instructor gives you.
-            </p>
-            <label className={s.field}>
-              Your private wrap-up code
-              <input
-                type="password"
-                inputMode="numeric"
-                autoComplete="off"
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-              />
-            </label>
-            <button
-              onClick={async () => {
-                try {
-                  await api("unlock", { pin });
-                  window.location.reload();
-                } catch (e) {
-                  setError((e as Error).message);
-                }
-              }}
-            >
-              Open my workspace
-            </button>{" "}
+            <p className={s.notice}>Use your normal Ignite Her classroom sign-in to continue.</p>
+            <button onClick={() => window.location.reload()}>Try again</button>{" "}
             <Link href="/join">Classroom sign-in →</Link>
           </>
         )}

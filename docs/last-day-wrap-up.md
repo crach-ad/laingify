@@ -13,11 +13,11 @@ The private portfolio preview prints via the browser’s Save as PDF. It omits p
 
 ## Access and privacy
 
-The current production classroom cookies are HMAC-signed, but Ignite Her still permits name/roster sign-in. The additional wrap-up code protects private records from another person selecting a student’s name. A separate six-digit wrap-up code is provisioned per learner; staff reveal it from the completion dashboard. Five unsuccessful attempts lock that learner’s code for 15 minutes. Successful verification issues a random, HTTP-only cookie whose hash is stored server-side for seven days. Staff receive verified wrap-up sessions through their existing email/PIN login. Sign out clears the relevant session. Existing sessions must sign in again.
+Students enter Last Day Wrap Up through their normal, HMAC-signed classroom session. There is no separate wrap-up code or second sign-in. The server verifies current roster membership and that this module is assigned to the classroom. Staff use their normal signed instructor session, with classroom/org authorization and the director allowlist still enforced. Existing signed-in users can enter immediately.
 
 Private tables have Supabase row-level security enabled with no browser-role policies. Prisma’s server database role accesses them. Images and voice notes are stored as database bytes, served only through owner/staff-authorized endpoints with private/no-store headers. They are never added to the legacy public portfolio evidence stream.
 
-Director access defaults to the existing account `crachad@lainglaing.com`, as requested. `LAST_DAY_DIRECTOR_EMAILS` can optionally override this with a comma-separated allowlist. Director status also requires normal access to that classroom. Instructors see completion, access codes, and portfolios; survey JSON is not selected for ordinary staff. All survey comments are director-only, including comments explicitly flagged that way.
+Director access defaults to the existing account `crachad@lainglaing.com`, as requested. `LAST_DAY_DIRECTOR_EMAILS` can optionally override this with a comma-separated allowlist. Director status also requires normal access to that classroom. Instructors see completion and portfolios; survey JSON is not selected for ordinary staff. All survey comments are director-only, including comments explicitly flagged that way.
 
 Draft recovery stores portfolio text (including optional contacts) in the signed-in browser’s local storage under a learner/class key. Submitted survey answers are cleared from the local draft cache. Use the existing sign-out flow on shared devices.
 
@@ -42,12 +42,12 @@ Safe, additive activation for the live IGNITE classroom after production code is
 
 ```sh
 node --env-file=.env prisma/enable-last-day.mjs          # inspect target only
-node --env-file=.env prisma/enable-last-day.mjs --apply  # add module and private codes
+node --env-file=.env prisma/enable-last-day.mjs --apply  # add the module
 ```
 
-This never resets learners, existing modules, or assignments. Re-running provisions codes for any newly added learners. The regular Ignite Her content seed also includes the definition, but prefer the narrow activation command for this rollout.
+This never resets learners, existing modules, or assignments. No additional student access-code provisioning is needed. The regular Ignite Her content seed also includes the definition, but prefer the narrow activation command for this rollout.
 
-The isolated demo classroom is `IGNITE-DEMO`, with learner `Demo Maker (fictional)` and classroom PIN `2468`. Crachad has access to this fictional classroom. Its separate wrap-up code is visible in the staff completion dashboard. Additional QA Maker entries are fictional integration-test records. The client-only `/preview/last-day` demo is available in development and Vercel previews; it is disabled in production and does not save to classroom data.
+The isolated demo classroom is `IGNITE-DEMO`, with learner `Demo Maker (fictional)` and classroom PIN `2468`. Crachad has access to this fictional classroom. The demo now uses normal classroom sign-in too. Additional QA Maker entries are fictional integration-test records. The client-only `/preview/last-day` demo is available in development and Vercel previews; it is disabled in production and does not save to classroom data.
 
 No new required environment variables. Existing `DATABASE_URL` and `DIRECT_URL` are reused. Do not publish production until the narrow activation command can be run with the new code.
 
@@ -68,4 +68,8 @@ Vercel may require your account login because existing preview protection remain
 
 ## Production integration
 
-The feature was reapplied to current production source `42ad27a` before release. Existing signed-session behavior, reflection rewrites, typing, PiCar, and other newer modules are preserved. Wrap-up identity lookups explicitly select learner/class IDs so the newer session’s `via` metadata is not passed into Prisma compound keys.
+The feature was reapplied to current production source `42ad27a` before release. Existing signed-session behavior, reflection rewrites, typing, PiCar, and other newer modules are preserved. Wrap-up identity lookups explicitly select learner/class IDs so session `via` metadata is not passed into Prisma compound keys.
+
+## Access simplification
+
+At the program owner’s request, the separate wrap-up-code gate, code display, unlock endpoint and code provisioning were removed. Existing `LastDayAccess` and `LastDaySession` tables remain unused to avoid a destructive migration; no migration is needed for this change. Portfolio ownership, classroom access, director-only survey answers, and submission locks remain enforced.

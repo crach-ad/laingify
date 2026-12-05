@@ -1,10 +1,7 @@
 import { prisma } from "@/lib/db";
-import { timingSafeEqual } from "node:crypto";
-import { getSession } from "@/lib/session";
 import {
   learnerContext,
   staffContext,
-  issueWrapSession,
 } from "@/lib/last-day/auth";
 import {
   readEntry,
@@ -49,10 +46,6 @@ export async function GET(req: Request, { params }: Context) {
         include: { learner: { select: { id: true, displayName: true } } },
       });
       const config = await staffConfig(classId);
-      const access = await prisma.lastDayAccess.findMany({
-        where: { classId },
-        select: { learnerId: true, pin: true },
-      });
       if (action === "csv") {
         if (!staff.director)
           return reply({ error: "Director access required." }, 403);
@@ -98,7 +91,6 @@ export async function GET(req: Request, { params }: Context) {
         roster: roster.map((r) => ({
           id: r.learnerId,
           name: r.learner.displayName,
-          accessCode: access.find((a) => a.learnerId === r.learnerId)?.pin,
           entry: entries.find((e) => e.learnerId === r.learnerId) ?? null,
         })),
       });
@@ -157,7 +149,7 @@ export async function GET(req: Request, { params }: Context) {
     const learner = await learnerContext();
     if (!learner)
       return reply(
-        { error: "Please sign in again to open your private wrap-up." },
+        { error: "Sign in to your Ignite Her classroom to open Last Day Wrap Up." },
         401,
       );
     const {
@@ -226,56 +218,6 @@ export async function POST(req: Request, { params }: Context) {
         413,
       );
     const body = JSON.parse(raw);
-    if (action === "unlock") {
-      const session = await getSession();
-      if (!session)
-        return reply({ error: "Sign in to your classroom first." }, 401);
-      const identity = { learnerId: session.learnerId, classId: session.classId };
-      const enrollment = await prisma.rosterEntry.findUnique({
-        where: { classId_learnerId: identity },
-        include: { class: { include: { org: true } } },
-      });
-      if (
-        !enrollment ||
-        !["IgniteHer", "IgniteHer Demo"].includes(enrollment.class.org.name)
-      )
-        return reply({ error: "Classroom access required." }, 403);
-      const ok = await prisma.$transaction(async (tx) => {
-        // Row lock prevents concurrent attempts from bypassing the attempt counter.
-        await tx.$queryRaw`SELECT "learnerId" FROM "LastDayAccess" WHERE "learnerId"=${session.learnerId} AND "classId"=${session.classId} FOR UPDATE`;
-        const access = await tx.lastDayAccess.findUnique({
-          where: { learnerId_classId: identity },
-        });
-        if (!access || (access.lockedUntil && access.lockedUntil > new Date()))
-          return false;
-        const input = Buffer.from(String(body.pin ?? ""));
-        const expected = Buffer.from(access.pin);
-        const correct =
-          input.length === expected.length && timingSafeEqual(input, expected);
-        const failed = access.lockedUntil ? 1 : access.failedAttempts + 1;
-        await tx.lastDayAccess.update({
-          where: { learnerId_classId: identity },
-          data: correct
-            ? { failedAttempts: 0, lockedUntil: null }
-            : {
-                failedAttempts: failed,
-                lockedUntil:
-                  failed >= 5 ? new Date(Date.now() + 15 * 60000) : null,
-              },
-        });
-        return correct;
-      });
-      if (!ok)
-        return reply(
-          {
-            error:
-              "That wrap-up code did not work. Ask your instructor for your code. After five tries, wait 15 minutes.",
-          },
-          403,
-        );
-      await issueWrapSession(session.learnerId, "learner", session.classId);
-      return reply({ ok: true });
-    }
     if (action === "config") {
       const staff = await staffContext(String(body.classId));
       if (!staff?.director)

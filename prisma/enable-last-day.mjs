@@ -1,6 +1,5 @@
 // Additive rollout: no reset, no updates to other modules or class assignments.
 import { PrismaClient } from "@prisma/client";
-import { randomInt } from "node:crypto";
 import { moduleWriter } from "./seed-lib.mjs";
 import { lastDayModule } from "./last-day-module.mjs";
 const prisma = new PrismaClient();
@@ -129,20 +128,6 @@ try {
         "Fictional demo: class IGNITE-DEMO, learner Demo Maker (fictional), PIN 2468.",
       );
     }
-    for (const r of await prisma.rosterEntry.findMany({
-      where: { classId: klass.id },
-    }))
-      await prisma.lastDayAccess.upsert({
-        where: {
-          learnerId_classId: { learnerId: r.learnerId, classId: klass.id },
-        },
-        create: {
-          learnerId: r.learnerId,
-          classId: klass.id,
-          pin: String(randomInt(100000, 1000000)),
-        },
-        update: {},
-      });
     console.log(
       JSON.stringify({
         classId: klass.id,

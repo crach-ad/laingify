@@ -11,7 +11,6 @@ import s from "@/app/last-day/wrap.module.css";
 type Row = {
   id: string;
   name: string;
-  accessCode?: string;
   entry: null | {
     portfolioSubmittedAt: string | null;
     surveySubmittedAt: string | null;
@@ -124,7 +123,6 @@ export default function Dashboard({ classId }: { classId: string }) {
               <thead>
                 <tr>
                   <th>Student</th>
-                  <th>Private wrap-up code</th>
                   <th>Portfolio</th>
                   <th>Survey</th>
                   <th>Last saved</th>
@@ -139,12 +137,6 @@ export default function Dashboard({ classId }: { classId: string }) {
                       >
                         {r.name}
                       </Link>
-                    </td>
-                    <td>
-                      <details>
-                        <summary>Show code</summary>
-                        {r.accessCode ?? "Not provisioned"}
-                      </details>
                     </td>
                     <td>
                       {r.entry?.portfolioSubmittedAt
